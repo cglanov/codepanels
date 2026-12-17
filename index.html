@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeSlot Studio — Guided HTML, CSS & JS Builder</title>
+  <!-- Tailwind CSS for responsive layout and modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Optional Google Fonts with clean system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom IDE scrollbars and inline code-slot inputs */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0b0f19;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .code-font {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    /* Syntax Highlighting Tokens */
+    .tok-punct { color: #64748b; }     /* < > / = { } ( ) ; : */
+    .tok-tag { color: #f472b6; }       /* html, body, div, h1 */
+    .tok-attr { color: #38bdf8; }      /* id, class, href, src */
+    .tok-str { color: #a3e635; }       /* string quotes */
+    .tok-prop { color: #7dd3fc; }      /* CSS properties */
+    .tok-sel { color: #fbbf24; }       /* CSS selectors */
+    .tok-kw { color: #c084fc; }        /* JS keywords: const, document */
+    .tok-fn { color: #60a5fa; }        /* JS functions: addEventListener */
+    .tok-comment { color: #64748b; font-style: italic; }
+
+    /* Inline Editable Code Slot */
+    .code-slot {
+      display: inline-block;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      border-bottom: 2px solid #818cf8;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12.5px;
+      line-height: 1.3;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 5px;
+      outline: none;
+      min-width: 48px;
+      max-width: 100%;
+      transition: all 0.15s ease;
+      vertical-align: baseline;
+    }
+
+    .code-slot:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(129, 140, 248, 0.8);
+    }
+
+    .code-slot:focus {
+      background: rgba(30, 41, 59, 1);
+      border-color: #a5b4fc;
+      border-bottom-color: #c7d2fe;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+
+    .code-slot::placeholder {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    /* Variant accents per panel */
+    .slot-html { border-bottom-color: #f97316; border-color: rgba(249, 115, 22, 0.4); }
+    .slot-html:focus { border-color: #fb923c; border-bottom-color: #fdba74; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.22); }
+
+    .slot-css { border-bottom-color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
+    .slot-css:focus { border-color: #7dd3fc; border-bottom-color: #bae6fd; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+
+    .slot-js { border-bottom-color: #facc15; border-color: rgba(250, 204, 21, 0.4); }
+    .slot-js:focus { border-color: #fde047; border-bottom-color: #fef08a; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.22); }
+
+    /* Sleek dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Live color swatch */
+    .color-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      vertical-align: middle;
+      margin-left: 4px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Modal fade animation */
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.97) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: modalIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b0f19] text-slate-200 selection:bg-indigo-500/30">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="sticky top-0 z-30 h-16 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-3">
+    <!-- Brand -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+        </svg>
+      </div>
+      <div class="truncate">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">CodeSlot Studio</h1>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Guided HTML, CSS &amp; JS Builder for GitHub Pages</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <button id="btn-load-example" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+        </svg>
+        <span class="hidden sm:inline">Load Example</span>
+        <span class="sm:hidden">Example</span>
+      </button>
+
+      <button id="btn-clear" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 hover:border-rose-800/70 text-slate-300 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+        </svg>
+        <span>Clear</span>
+      </button>
+
+      <button id="btn-generate" type="button" class="px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/25 transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.25 9.75L16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.25h12A2.25 2.25 0 0020.25 18V6A2.25 2.25 0 0018 3.75H6A2.25 2.25 0 003.75 6v12A2.25 2.25 0 006 20.25z" />
+        </svg>
+        <span>Generate Code</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 3-PANEL WORKSPACE ==================== -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-3 lg:h-[calc(100vh-4rem)] divide-y lg:divide-y-0 lg:divide-x divide-slate-800 overflow-x-hidden">
+
+    <!-- ==================== PANEL 1: HTML ==================== -->
+    <section class="flex flex-col min-h-[420px] lg:min-h-0 lg:h-full bg-[#0d1117]">
+      <!-- Sticky Panel Header -->
+      <div class="sticky top-0 z-10 px-4 py-3 bg-slate-900/95 backdrop-blur border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase rounded bg-orange-500/15 text-orange-400 border border-orange-500/30">HTML</span>
+          <span class="text-xs text-slate-400 font-mono">index.html</span>
+        </div>
+        <span class="text-[11px] text-slate-500">Fill in the slots</span>
+      </div>
+
+      <!-- Scrollable Code Area -->
+      <div id="html-panel-body" class="flex-1 overflow-y-auto p-4 code-font">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2: CSS ==================== -->
+    <section class="flex flex-col min-h-[420px] lg:min-h-0 lg:h-full bg-[#0d1117]">
+      <!-- Sticky Panel Header -->
+      <div class="sticky top-0 z-10 px-4 py-3 bg-slate-900/95 backdrop-blur border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">CSS</span>
+          <span class="text-xs text-slate-400 font-mono">style.css</span>
+        </div>
+        <button id="btn-add-css-top" type="button" class="px-2.5 py-1 text-xs font-medium rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition flex items-center gap-1 cursor-pointer">
+          <span>+ Add Style Chunk</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Code Area -->
+      <div id="css-panel-body" class="flex-1 overflow-y-auto p-4 code-font space-y-4">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 3: JS ==================== -->
+    <section class="flex flex-col min-h-[420px] lg:min-h-0 lg:h-full bg-[#0d1117]">
+      <!-- Sticky Panel Header -->
+      <div class="sticky top-0 z-10 px-4 py-3 bg-slate-900/95 backdrop-blur border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase rounded bg-yellow-500/15 text-yellow-400 border border-yellow-500/30">JS</span>
+          <span class="text-xs text-slate-400 font-mono">script.js</span>
+        </div>
+        <div class="relative">
+          <button id="btn-add-js-menu" type="button" class="px-2.5 py-1 text-xs font-medium rounded-md bg-yellow-500/15 hover:bg-yellow-500/25 text-yellow-300 border border-yellow-500/30 transition flex items-center gap-1 cursor-pointer">
+            <span>+ Add JS Chunk</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          <!-- Dropdown Menu for JS Chunks -->
+          <div id="js-add-dropdown" class="hidden absolute right-0 mt-1.5 w-56 rounded-lg bg-slate-900 border border-slate-700 shadow-2xl py-1 z-20">
+            <button data-js-type="event-text" class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer">
+              <span>Event Listener (Change Text)</span>
+              <span class="text-[10px] text-yellow-400 font-mono">click</span>
+            </button>
+            <button data-js-type="toggle-class" class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer">
+              <span>Toggle CSS Class</span>
+              <span class="text-[10px] text-sky-400 font-mono">.toggle()</span>
+            </button>
+            <button data-js-type="alert" class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer">
+              <span>Show Alert</span>
+              <span class="text-[10px] text-rose-400 font-mono">alert()</span>
+            </button>
+            <button data-js-type="console-log" class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 flex items-center justify-between cursor-pointer">
+              <span>Console Log</span>
+              <span class="text-[10px] text-emerald-400 font-mono">log()</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Code Area -->
+      <div id="js-panel-body" class="flex-1 overflow-y-auto p-4 code-font">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== GENERATE CODE OVERLAY MODAL ==================== -->
+  <div id="code-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-animate w-full max-w-5xl h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/95">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="modal-title" class="text-base font-bold text-white">Generated Project Code</h2>
+            <p class="text-xs text-slate-400">Ready to copy, preview, or download for GitHub Pages</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-modal-copy" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+            </svg>
+            <span id="copy-btn-label">Copy Code</span>
+          </button>
+
+          <button id="btn-modal-download" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Download index.html</span>
+          </button>
+
+          <button id="btn-modal-close" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-2 bg-slate-950/60 border-b border-slate-800 flex items-center gap-1 overflow-x-auto">
+        <button data-tab="combined" class="modal-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-indigo-500 text-white transition cursor-pointer whitespace-nowrap">
+          Combined index.html
+        </button>
+        <button data-tab="separate" class="modal-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition cursor-pointer whitespace-nowrap">
+          Separate Files
+        </button>
+        <button data-tab="preview" class="modal-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Live Preview</span>
+        </button>
+      </div>
+
+      <!-- Modal Tab Panels -->
+      <div class="flex-1 overflow-hidden bg-[#0b0f19] relative">
+        <!-- Tab 1: Combined index.html -->
+        <div id="tab-combined" class="h-full overflow-auto p-5">
+          <pre class="code-font text-slate-200 bg-slate-900/80 border border-slate-800 rounded-xl p-4 overflow-x-auto"><code id="output-combined"></code></pre>
+        </div>
+
+        <!-- Tab 2: Separate Files -->
+        <div id="tab-separate" class="hidden h-full overflow-auto p-5 space-y-5">
+          <!-- HTML File -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-orange-500/15 text-orange-400">HTML</span>
+                <span class="text-xs font-mono text-slate-300">index.html</span>
+              </div>
+              <button data-copy-target="output-html" class="copy-single-btn px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">Copy</button>
+            </div>
+            <pre class="code-font text-slate-200 p-4 overflow-x-auto"><code id="output-html"></code></pre>
+          </div>
+
+          <!-- CSS File -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/15 text-sky-400">CSS</span>
+                <span class="text-xs font-mono text-slate-300">style.css</span>
+              </div>
+              <button data-copy-target="output-css" class="copy-single-btn px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">Copy</button>
+            </div>
+            <pre class="code-font text-slate-200 p-4 overflow-x-auto"><code id="output-css"></code></pre>
+          </div>
+
+          <!-- JS File -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-yellow-500/15 text-yellow-400">JS</span>
+                <span class="text-xs font-mono text-slate-300">script.js</span>
+              </div>
+              <button data-copy-target="output-js" class="copy-single-btn px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">Copy</button>
+            </div>
+            <pre class="code-font text-slate-200 p-4 overflow-x-auto"><code id="output-js"></code></pre>
+          </div>
+        </div>
+
+        <!-- Tab 3: Live Preview -->
+        <div id="tab-preview" class="hidden h-full flex flex-col">
+          <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+            <span>Sandboxed Live Preview — interact with your page below</span>
+            <button id="btn-refresh-preview" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">Reload Preview</button>
+          </div>
+          <iframe id="preview-iframe" title="Live Preview" sandbox="allow-scripts allow-modals" class="w-full flex-1 bg-white"></iframe>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm text-white shadow-2xl flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATE & PRESETS
+      // =========================================================================
+      let uidCounter = 1;
+      const nextId = (prefix) => `${prefix}_${uidCounter++}`;
+
+      const CSS_PRESETS = {
+        general: {
+          label: 'General Rule',
+          selector: '.my-element',
+          props: [
+            { prop: 'color', val: '#f8fafc' },
+            { prop: 'margin-top', val: '12px' }
+          ]
+        },
+        button: {
+          label: 'Button Style',
+          selector: '.primary-btn',
+          props: [
+            { prop: 'background-color', val: '#6366f1' },
+            { prop: 'color', val: '#ffffff' },
+            { prop: 'border', val: 'none' },
+            { prop: 'padding', val: '10px 20px' },
+            { prop: 'border-radius', val: '8px' },
+            { prop: 'cursor', val: 'pointer' }
+          ]
+        },
+        card: {
+          label: 'Card Box',
+          selector: '.card',
+          props: [
+            { prop: 'background-color', val: '#1e293b' },
+            { prop: 'border', val: '1px solid #334155' },
+            { prop: 'border-radius', val: '12px' },
+            { prop: 'padding', val: '20px' },
+            { prop: 'margin-top', val: '16px' }
+          ]
+        },
+        flex: {
+          label: 'Flex Container',
+          selector: '.flex-row',
+          props: [
+            { prop: 'display', val: 'flex' },
+            { prop: 'align-items', val: 'center' },
+            { prop: 'gap', val: '12px' }
+          ]
+        }
+      };
+
+      function getExampleState() {
+        return {
+          html: {
+            title: 'My Awesome GitHub Page',
+            h1Id: 'main-heading',
+            h1Class: 'title',
+            h1Text: 'Welcome to My Website',
+            pClass: 'intro',
+            pText: 'Click the button below to see JavaScript in action!',
+            btnId: 'action-btn',
+            btnClass: 'primary-btn',
+            btnText: 'Say Hello',
+            divId: 'output-box',
+            divClass: 'card',
+            divText: 'Waiting for your click...',
+            extras: []
+          },
+          css: [
+            {
+              id: nextId('css'),
+              selector: 'body',
+              props: [
+                { id: nextId('prop'), prop: 'font-family', val: 'system-ui, sans-serif' },
+                { id: nextId('prop'), prop: 'background-color', val: '#0f172a' },
+                { id: nextId('prop'), prop: 'color', val: '#f8fafc' },
+                { id: nextId('prop'), prop: 'padding', val: '40px' }
+              ]
+            },
+            {
+              id: nextId('css'),
+              selector: '.primary-btn',
+              props: [
+                { id: nextId('prop'), prop: 'background-color', val: '#6366f1' },
+                { id: nextId('prop'), prop: 'color', val: '#ffffff' },
+                { id: nextId('prop'), prop: 'border', val: 'none' },
+                { id: nextId('prop'), prop: 'padding', val: '10px 20px' },
+                { id: nextId('prop'), prop: 'border-radius', val: '8px' },
+                { id: nextId('prop'), prop: 'cursor', val: 'pointer' }
+              ]
+            },
+            {
+              id: nextId('css'),
+              selector: '.card',
+              props: [
+                { id: nextId('prop'), prop: 'background-color', val: '#1e293b' },
+                { id: nextId('prop'), prop: 'padding', val: '16px' },
+                { id: nextId('prop'), prop: 'border-radius', val: '10px' },
+                { id: nextId('prop'), prop: 'margin-top', val: '16px' }
+              ]
+            }
+          ],
+          js: [
+            {
+              id: nextId('js'),
+              type: 'event-text',
+              varName: 'btn',
+              selector: '#action-btn',
+              event: 'click',
+              targetSelector: '#output-box',
+              newText: 'Hello from JavaScript!'
+            }
+          ]
+        };
+      }
+
+      function getEmptyState() {
+        return {
+          html: {
+            title: '',
+            h1Id: '',
+            h1Class: '',
+            h1Text: '',
+            pClass: '',
+            pText: '',
+            btnId: '',
+            btnClass: '',
+            btnText: '',
+            divId: '',
+            divClass: '',
+            divText: '',
+            extras: []
+          },
+          css: [
+            {
+              id: nextId('css'),
+              selector: 'body',
+              props: [
+                { id: nextId('prop'), prop: 'font-family', val: '' },
+                { id: nextId('prop'), prop: 'background-color', val: '' },
+                { id: nextId('prop'), prop: 'color', val: '' },
+                { id: nextId('prop'), prop: 'padding', val: '' }
+              ]
+            }
+          ],
+          js: []
+        };
+      }
+
+      let state = getExampleState();
+
+      // =========================================================================
+      // 2. UTILITY HELPERS
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(str) {
+        return String(str ?? '').replace(/"/g, '&quot;');
+      }
+
+      function escapeJsString(str) {
+        return String(str ?? '')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/\n/g, '\\n');
+      }
+
+      // Check if a CSS value is a valid color for live swatch preview
+      function isValidCssColor(val) {
+        if (!val || !val.trim()) return false;
+        const trimmed = val.trim();
+        // Avoid matching generic keywords like 'inherit' or 'initial'
+        if (['inherit', 'initial', 'unset', 'revert', 'none', 'auto'].includes(trimmed.toLowerCase())) {
+          return false;
+        }
+        const s = new Option().style;
+        s.color = '';
+        s.color = trimmed;
+        return s.color !== '';
+      }
+
+      // Auto-resize inline inputs based on content length
+      function sizeInput(input) {
+        const len = Math.max((input.value || input.placeholder || '').length, 4);
+        input.style.width = `${Math.min(Math.max(len + 2, 6), 34)}ch`;
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-message');
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2200);
+      }
+
+      // Copy text safely (works inside iframes too)
+      function copyTextToClipboard(text, onSuccess) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          if (ok && onSuccess) {
+            onSuccess();
+            return;
+          }
+        } catch (err) {
+          // Fallback below
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            if (onSuccess) onSuccess();
+          }).catch(() => {});
+        }
+      }
+
+      // Create an inline editable slot HTML string
+      function slotHtml(variant, dataAttrs, value, placeholder) {
+        const attrs = Object.entries(dataAttrs)
+          .map(([k, v]) => `data-${k}="${escapeAttr(v)}"`)
+          .join(' ');
+        const len = Math.max((value || placeholder || '').length, 4);
+        const width = `${Math.min(Math.max(len + 2, 6), 34)}ch`;
+        return `<input type="text" class="code-slot slot-${variant}" ${attrs} value="${escapeAttr(value)}" placeholder="${escapeAttr(placeholder)}" style="width:${width}" autocomplete="off" spellcheck="false" />`;
+      }
+
+      // =========================================================================
+      // 3. RENDER PANEL 1: HTML
+      // =========================================================================
+      function renderHtmlPanel() {
+        const container = document.getElementById('html-panel-body');
+        const h = state.html;
+
+        const extrasMarkup = h.extras.map((item) => {
+          let line = '';
+          if (item.type === 'h2') {
+            line = `<span class="tok-punct">&lt;</span><span class="tok-tag">h2</span> <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'cls' }, item.cls, 'subheading')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-extra': item.id, field: 'text' }, item.text, 'Section Heading')}<span class="tok-punct">&lt;/</span><span class="tok-tag">h2</span><span class="tok-punct">&gt;</span>`;
+          } else if (item.type === 'p') {
+            line = `<span class="tok-punct">&lt;</span><span class="tok-tag">p</span> <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'cls' }, item.cls, 'text')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-extra': item.id, field: 'text' }, item.text, 'Paragraph text...')}<span class="tok-punct">&lt;/</span><span class="tok-tag">p</span><span class="tok-punct">&gt;</span>`;
+          } else if (item.type === 'a') {
+            line = `<span class="tok-punct">&lt;</span><span class="tok-tag">a</span> <span class="tok-attr">href</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'href' }, item.href, 'https://example.com')}<span class="tok-str">"</span> <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'cls' }, item.cls, 'link')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-extra': item.id, field: 'text' }, item.text, 'Visit Link')}<span class="tok-punct">&lt;/</span><span class="tok-tag">a</span><span class="tok-punct">&gt;</span>`;
+          } else if (item.type === 'img') {
+            line = `<span class="tok-punct">&lt;</span><span class="tok-tag">img</span> <span class="tok-attr">src</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'src' }, item.src, 'https://placehold.co/300x160')}<span class="tok-str">"</span> <span class="tok-attr">alt</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'alt' }, item.alt, 'Description')}<span class="tok-str">"</span> <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'cls' }, item.cls, 'image')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>`;
+          } else if (item.type === 'div') {
+            line = `<span class="tok-punct">&lt;</span><span class="tok-tag">div</span> <span class="tok-attr">id</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'elId' }, item.elId, 'box')}<span class="tok-str">"</span> <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'cls' }, item.cls, 'card')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-extra': item.id, field: 'text' }, item.text, 'Container content')}<span class="tok-punct">&lt;/</span><span class="tok-tag">div</span><span class="tok-punct">&gt;</span>`;
+          } else if (item.type === 'button') {
+            line = `<span class="tok-punct">&lt;</span><span class="tok-tag">button</span> <span class="tok-attr">id</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'elId' }, item.elId, 'extra-btn')}<span class="tok-str">"</span> <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-extra': item.id, field: 'cls' }, item.cls, 'primary-btn')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-extra': item.id, field: 'text' }, item.text, 'Click Me')}<span class="tok-punct">&lt;/</span><span class="tok-tag">button</span><span class="tok-punct">&gt;</span>`;
+          }
+
+          return `
+            <div class="group flex items-start justify-between gap-2 pl-6 py-1 rounded hover:bg-slate-800/40">
+              <div class="flex-1 break-words">${line}</div>
+              <button data-remove-html="${item.id}" type="button" title="Remove element" class="opacity-60 group-hover:opacity-100 text-slate-400 hover:text-rose-400 p-1 rounded transition cursor-pointer shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="space-y-1">
+            <div><span class="tok-punct">&lt;!DOCTYPE</span> <span class="tok-tag">html</span><span class="tok-punct">&gt;</span></div>
+            <div><span class="tok-punct">&lt;</span><span class="tok-tag">html</span> <span class="tok-attr">lang</span><span class="tok-punct">=</span><span class="tok-str">"en"</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-3"><span class="tok-punct">&lt;</span><span class="tok-tag">head</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-6"><span class="tok-punct">&lt;</span><span class="tok-tag">meta</span> <span class="tok-attr">charset</span><span class="tok-punct">=</span><span class="tok-str">"UTF-8"</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-6"><span class="tok-punct">&lt;</span><span class="tok-tag">meta</span> <span class="tok-attr">name</span><span class="tok-punct">=</span><span class="tok-str">"viewport"</span> <span class="tok-attr">content</span><span class="tok-punct">=</span><span class="tok-str">"width=device-width, initial-scale=1.0"</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-6">
+              <span class="tok-punct">&lt;</span><span class="tok-tag">title</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-field': 'title' }, h.title, 'Page Title')}<span class="tok-punct">&lt;/</span><span class="tok-tag">title</span><span class="tok-punct">&gt;</span>
+            </div>
+            <div class="pl-6"><span class="tok-punct">&lt;</span><span class="tok-tag">link</span> <span class="tok-attr">rel</span><span class="tok-punct">=</span><span class="tok-str">"stylesheet"</span> <span class="tok-attr">href</span><span class="tok-punct">=</span><span class="tok-str">"style.css"</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-3"><span class="tok-punct">&lt;/</span><span class="tok-tag">head</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-3"><span class="tok-punct">&lt;</span><span class="tok-tag">body</span><span class="tok-punct">&gt;</span></div>
+
+            <!-- Key Boilerplate Slots -->
+            <div class="pl-6 py-0.5">
+              <span class="tok-punct">&lt;</span><span class="tok-tag">h1</span>
+              <span class="tok-attr">id</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'h1Id' }, h.h1Id, 'main-heading')}<span class="tok-str">"</span>
+              <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'h1Class' }, h.h1Class, 'title')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-field': 'h1Text' }, h.h1Text, 'Hello World')}<span class="tok-punct">&lt;/</span><span class="tok-tag">h1</span><span class="tok-punct">&gt;</span>
+            </div>
+
+            <div class="pl-6 py-0.5">
+              <span class="tok-punct">&lt;</span><span class="tok-tag">p</span>
+              <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'pClass' }, h.pClass, 'intro')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-field': 'pText' }, h.pText, 'Write a short description...')}<span class="tok-punct">&lt;/</span><span class="tok-tag">p</span><span class="tok-punct">&gt;</span>
+            </div>
+
+            <div class="pl-6 py-0.5">
+              <span class="tok-punct">&lt;</span><span class="tok-tag">button</span>
+              <span class="tok-attr">id</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'btnId' }, h.btnId, 'action-btn')}<span class="tok-str">"</span>
+              <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'btnClass' }, h.btnClass, 'primary-btn')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-field': 'btnText' }, h.btnText, 'Click Me')}<span class="tok-punct">&lt;/</span><span class="tok-tag">button</span><span class="tok-punct">&gt;</span>
+            </div>
+
+            <div class="pl-6 py-0.5">
+              <span class="tok-punct">&lt;</span><span class="tok-tag">div</span>
+              <span class="tok-attr">id</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'divId' }, h.divId, 'output-box')}<span class="tok-str">"</span>
+              <span class="tok-attr">class</span><span class="tok-punct">=</span><span class="tok-str">"</span>${slotHtml('html', { 'html-field': 'divClass' }, h.divClass, 'card')}<span class="tok-str">"</span><span class="tok-punct">&gt;</span>${slotHtml('html', { 'html-field': 'divText' }, h.divText, 'Output appears here')}<span class="tok-punct">&lt;/</span><span class="tok-tag">div</span><span class="tok-punct">&gt;</span>
+            </div>
+
+            <!-- Dynamic Extra HTML Elements -->
+            ${extrasMarkup}
+
+            <!-- Add HTML Element Quick Bar -->
+            <div class="pl-6 py-2.5">
+              <div class="inline-flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-slate-900/90 border border-dashed border-slate-700">
+                <span class="text-[11px] font-sans font-medium text-orange-400 mr-1">+ Add HTML Element:</span>
+                <button data-add-html="h2" type="button" class="px-2 py-0.5 text-[11px] font-sans rounded bg-slate-800 hover:bg-orange-500/20 hover:text-orange-300 text-slate-300 border border-slate-700 transition cursor-pointer">Heading</button>
+                <button data-add-html="p" type="button" class="px-2 py-0.5 text-[11px] font-sans rounded bg-slate-800 hover:bg-orange-500/20 hover:text-orange-300 text-slate-300 border border-slate-700 transition cursor-pointer">Paragraph</button>
+                <button data-add-html="a" type="button" class="px-2 py-0.5 text-[11px] font-sans rounded bg-slate-800 hover:bg-orange-500/20 hover:text-orange-300 text-slate-300 border border-slate-700 transition cursor-pointer">Link</button>
+                <button data-add-html="img" type="button" class="px-2 py-0.5 text-[11px] font-sans rounded bg-slate-800 hover:bg-orange-500/20 hover:text-orange-300 text-slate-300 border border-slate-700 transition cursor-pointer">Image</button>
+                <button data-add-html="div" type="button" class="px-2 py-0.5 text-[11px] font-sans rounded bg-slate-800 hover:bg-orange-500/20 hover:text-orange-300 text-slate-300 border border-slate-700 transition cursor-pointer">Div</button>
+                <button data-add-html="button" type="button" class="px-2 py-0.5 text-[11px] font-sans rounded bg-slate-800 hover:bg-orange-500/20 hover:text-orange-300 text-slate-300 border border-slate-700 transition cursor-pointer">Button</button>
+              </div>
+            </div>
+
+            <div class="pl-6"><span class="tok-punct">&lt;</span><span class="tok-tag">script</span> <span class="tok-attr">src</span><span class="tok-punct">=</span><span class="tok-str">"script.js"</span><span class="tok-punct">&gt;&lt;/</span><span class="tok-tag">script</span><span class="tok-punct">&gt;</span></div>
+            <div class="pl-3"><span class="tok-punct">&lt;/</span><span class="tok-tag">body</span><span class="tok-punct">&gt;</span></div>
+            <div><span class="tok-punct">&lt;/</span><span class="tok-tag">html</span><span class="tok-punct">&gt;</span></div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 4. RENDER PANEL 2: CSS
+      // =========================================================================
+      function renderCssPanel() {
+        const container = document.getElementById('css-panel-body');
+
+        const chunksMarkup = state.css.map((chunk) => {
+          const propsMarkup = chunk.props.map((p) => {
+            const showSwatch = isValidCssColor(p.val);
+            return `
+              <div class="group flex items-center justify-between gap-2 pl-5 py-0.5 rounded hover:bg-slate-800/40">
+                <div class="flex flex-wrap items-center">
+                  ${slotHtml('css', { 'css-chunk': chunk.id, 'css-prop': p.id, field: 'prop' }, p.prop, 'property')}<span class="tok-punct">:</span>
+                  ${slotHtml('css', { 'css-chunk': chunk.id, 'css-prop': p.id, field: 'val' }, p.val, 'value')}<span class="tok-punct">;</span>
+                  <span class="color-swatch-holder" data-swatch-for="${p.id}">
+                    ${showSwatch ? `<span class="color-swatch" style="background-color:${escapeAttr(p.val)}" title="${escapeAttr(p.val)}"></span>` : ''}
+                  </span>
+                </div>
+                <button data-remove-css-prop="${chunk.id}:${p.id}" type="button" title="Remove property" class="opacity-50 group-hover:opacity-100 text-slate-400 hover:text-rose-400 p-0.5 rounded transition cursor-pointer shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="rounded-xl bg-slate-900/60 border border-slate-800 p-3 space-y-1.5">
+              <!-- Chunk Toolbar -->
+              <div class="flex items-center justify-between gap-2 pb-1.5 mb-1 border-b border-slate-800/80">
+                <select data-css-preset="${chunk.id}" class="font-sans text-[11px] bg-slate-800 text-slate-300 border border-slate-700 rounded px-2 py-0.5 outline-none focus:border-sky-500 cursor-pointer">
+                  <option value="">Apply Preset...</option>
+                  <option value="general">General Rule</option>
+                  <option value="button">Button Style</option>
+                  <option value="card">Card Box</option>
+                  <option value="flex">Flex Container</option>
+                </select>
+                <div class="flex items-center gap-1.5">
+                  <button data-add-css-prop="${chunk.id}" type="button" class="font-sans px-2 py-0.5 text-[11px] rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer">+ Property</button>
+                  <button data-remove-css-chunk="${chunk.id}" type="button" title="Delete style chunk" class="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Selector Opening -->
+              <div>
+                ${slotHtml('css', { 'css-chunk': chunk.id, field: 'selector' }, chunk.selector, '.selector')} <span class="tok-punct">{</span>
+              </div>
+
+              <!-- Properties -->
+              ${propsMarkup}
+
+              <!-- Closing Brace -->
+              <div><span class="tok-punct">}</span></div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          ${chunksMarkup}
+          <button id="btn-add-css-bottom" type="button" class="w-full py-2.5 rounded-xl border border-dashed border-slate-700 hover:border-sky-500/60 hover:bg-sky-500/10 text-slate-400 hover:text-sky-300 font-sans text-xs font-medium transition cursor-pointer">
+            + Add Style Chunk
+          </button>
+        `;
+      }
+
+      // =========================================================================
+      // 5. RENDER PANEL 3: JS
+      // =========================================================================
+      function renderJsPanel() {
+        const container = document.getElementById('js-panel-body');
+
+        const chunksMarkup = state.js.map((chunk) => {
+          let body = '';
+          let label = '';
+
+          if (chunk.type === 'event-text') {
+            label = 'Event Listener (Change Text)';
+            body = `
+              <div><span class="tok-kw">const</span> ${slotHtml('js', { 'js-chunk': chunk.id, field: 'varName' }, chunk.varName, 'btn')} <span class="tok-punct">=</span> <span class="tok-kw">document</span><span class="tok-punct">.</span><span class="tok-fn">querySelector</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'selector' }, chunk.selector, '#action-btn')}<span class="tok-str">'</span><span class="tok-punct">);</span></div>
+              <div><span class="tok-kw">if</span> <span class="tok-punct">(</span><span class="text-slate-300">${escapeHtml(chunk.varName || 'btn')}</span><span class="tok-punct">) {</span></div>
+              <div class="pl-4"><span class="text-slate-300">${escapeHtml(chunk.varName || 'btn')}</span><span class="tok-punct">.</span><span class="tok-fn">addEventListener</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'event' }, chunk.event, 'click')}<span class="tok-str">'</span><span class="tok-punct">, () =&gt; {</span></div>
+              <div class="pl-8"><span class="tok-kw">document</span><span class="tok-punct">.</span><span class="tok-fn">querySelector</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'targetSelector' }, chunk.targetSelector, '#output-box')}<span class="tok-str">'</span><span class="tok-punct">).</span><span class="tok-attr">textContent</span> <span class="tok-punct">=</span> <span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'newText' }, chunk.newText, 'Updated text!')}<span class="tok-str">'</span><span class="tok-punct">;</span></div>
+              <div class="pl-4"><span class="tok-punct">});</span></div>
+              <div><span class="tok-punct">}</span></div>
+            `;
+          } else if (chunk.type === 'toggle-class') {
+            label = 'Toggle CSS Class';
+            body = `
+              <div><span class="tok-kw">const</span> ${slotHtml('js', { 'js-chunk': chunk.id, field: 'varName' }, chunk.varName, 'toggleBtn')} <span class="tok-punct">=</span> <span class="tok-kw">document</span><span class="tok-punct">.</span><span class="tok-fn">querySelector</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'selector' }, chunk.selector, '#action-btn')}<span class="tok-str">'</span><span class="tok-punct">);</span></div>
+              <div><span class="tok-kw">if</span> <span class="tok-punct">(</span><span class="text-slate-300">${escapeHtml(chunk.varName || 'toggleBtn')}</span><span class="tok-punct">) {</span></div>
+              <div class="pl-4"><span class="text-slate-300">${escapeHtml(chunk.varName || 'toggleBtn')}</span><span class="tok-punct">.</span><span class="tok-fn">addEventListener</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'event' }, chunk.event, 'click')}<span class="tok-str">'</span><span class="tok-punct">, () =&gt; {</span></div>
+              <div class="pl-8"><span class="tok-kw">document</span><span class="tok-punct">.</span><span class="tok-fn">querySelector</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'targetSelector' }, chunk.targetSelector, '#output-box')}<span class="tok-str">'</span><span class="tok-punct">).</span><span class="tok-attr">classList</span><span class="tok-punct">.</span><span class="tok-fn">toggle</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'className' }, chunk.className, 'active')}<span class="tok-str">'</span><span class="tok-punct">);</span></div>
+              <div class="pl-4"><span class="tok-punct">});</span></div>
+              <div><span class="tok-punct">}</span></div>
+            `;
+          } else if (chunk.type === 'alert') {
+            label = 'Show Alert';
+            body = `
+              <div><span class="tok-kw">const</span> ${slotHtml('js', { 'js-chunk': chunk.id, field: 'varName' }, chunk.varName, 'alertBtn')} <span class="tok-punct">=</span> <span class="tok-kw">document</span><span class="tok-punct">.</span><span class="tok-fn">querySelector</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'selector' }, chunk.selector, '#action-btn')}<span class="tok-str">'</span><span class="tok-punct">);</span></div>
+              <div><span class="tok-kw">if</span> <span class="tok-punct">(</span><span class="text-slate-300">${escapeHtml(chunk.varName || 'alertBtn')}</span><span class="tok-punct">) {</span></div>
+              <div class="pl-4"><span class="text-slate-300">${escapeHtml(chunk.varName || 'alertBtn')}</span><span class="tok-punct">.</span><span class="tok-fn">addEventListener</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'event' }, chunk.event, 'click')}<span class="tok-str">'</span><span class="tok-punct">, () =&gt; {</span></div>
+              <div class="pl-8"><span class="tok-fn">alert</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'message' }, chunk.message, 'Hello from JS!')}<span class="tok-str">'</span><span class="tok-punct">);</span></div>
+              <div class="pl-4"><span class="tok-punct">});</span></div>
+              <div><span class="tok-punct">}</span></div>
+            `;
+          } else if (chunk.type === 'console-log') {
+            label = 'Console Log';
+            body = `
+              <div><span class="tok-kw">console</span><span class="tok-punct">.</span><span class="tok-fn">log</span><span class="tok-punct">(</span><span class="tok-str">'</span>${slotHtml('js', { 'js-chunk': chunk.id, field: 'message' }, chunk.message, 'Page loaded!')}<span class="tok-str">'</span><span class="tok-punct">);</span></div>
+            `;
+          }
+
+          return `
+            <div class="my-3 rounded-xl bg-slate-900/60 border border-slate-800 p-3 space-y-1">
+              <div class="flex items-center justify-between pb-1.5 mb-1 border-b border-slate-800/80">
+                <span class="font-sans text-[11px] font-medium text-yellow-400/90">${label}</span>
+                <button data-remove-js-chunk="${chunk.id}" type="button" title="Remove JS chunk" class="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                </button>
+              </div>
+              ${body}
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div><span class="tok-kw">document</span><span class="tok-punct">.</span><span class="tok-fn">addEventListener</span><span class="tok-punct">(</span><span class="tok-str">'DOMContentLoaded'</span><span class="tok-punct">, () =&gt; {</span></div>
+          <div class="pl-3">
+            ${chunksMarkup || `<div class="my-4 p-4 rounded-xl border border-dashed border-slate-800 text-center font-sans text-xs text-slate-500">No JavaScript chunks yet. Click <strong>+ Add JS Chunk</strong> above to add interactivity.</div>`}
+          </div>
+          <div><span class="tok-punct">});</span></div>
+        `;
+      }
+
+      function renderAll() {
+        renderHtmlPanel();
+        renderCssPanel();
+        renderJsPanel();
+      }
+
+      // =========================================================================
+      // 6. CODE COMPILERS
+      // =========================================================================
+      function buildAttr(name, val) {
+        return val && val.trim() ? ` ${name}="${escapeAttr(val.trim())}"` : '';
+      }
+
+      function generateHtmlBodyLines() {
+        const h = state.html;
+        const lines = [];
+
+        if (h.h1Text || h.h1Id || h.h1Class) {
+          lines.push(`  <h1${buildAttr('id', h.h1Id)}${buildAttr('class', h.h1Class)}>${escapeHtml(h.h1Text)}</h1>`);
+        }
+        if (h.pText || h.pClass) {
+          lines.push(`  <p${buildAttr('class', h.pClass)}>${escapeHtml(h.pText)}</p>`);
+        }
+        if (h.btnText || h.btnId || h.btnClass) {
+          lines.push(`  <button${buildAttr('id', h.btnId)}${buildAttr('class', h.btnClass)}>${escapeHtml(h.btnText)}</button>`);
+        }
+        if (h.divText || h.divId || h.divClass) {
+          lines.push(`  <div${buildAttr('id', h.divId)}${buildAttr('class', h.divClass)}>${escapeHtml(h.divText)}</div>`);
+        }
+
+        h.extras.forEach((item) => {
+          if (item.type === 'h2') {
+            lines.push(`  <h2${buildAttr('class', item.cls)}>${escapeHtml(item.text)}</h2>`);
+          } else if (item.type === 'p') {
+            lines.push(`  <p${buildAttr('class', item.cls)}>${escapeHtml(item.text)}</p>`);
+          } else if (item.type === 'a') {
+            lines.push(`  <a${buildAttr('href', item.href || '#')}${buildAttr('class', item.cls)}>${escapeHtml(item.text)}</a>`);
+          } else if (item.type === 'img') {
+            lines.push(`  <img${buildAttr('src', item.src)}${buildAttr('alt', item.alt)}${buildAttr('class', item.cls)}>`);
+          } else if (item.type === 'div') {
+            lines.push(`  <div${buildAttr('id', item.elId)}${buildAttr('class', item.cls)}>${escapeHtml(item.text)}</div>`);
+          } else if (item.type === 'button') {
+            lines.push(`  <button${buildAttr('id', item.elId)}${buildAttr('class', item.cls)}>${escapeHtml(item.text)}</button>`);
+          }
+        });
+
+        return lines;
+      }
+
+      function generateSeparateHtml() {
+        const title = escapeHtml(state.html.title || 'My Page');
+        const bodyLines = generateHtmlBodyLines();
+        return [
+          '<!DOCTYPE html>',
+          '<html lang="en">',
+          '<head>',
+          '  <meta charset="UTF-8">',
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+          `  <title>${title}</title>`,
+          '  <link rel="stylesheet" href="style.css">',
+          '</head>',
+          '<body>',
+          ...bodyLines,
+          '  <script src="script.js"><\/script>',
+          '</body>',
+          '</html>'
+        ].join('\n');
+      }
+
+      function generateCss() {
+        return state.css
+          .filter((chunk) => chunk.selector && chunk.selector.trim())
+          .map((chunk) => {
+            const validProps = chunk.props.filter((p) => p.prop.trim() && p.val.trim());
+            const propLines = validProps.map((p) => `  ${p.prop.trim()}: ${p.val.trim()};`);
+            return `${chunk.selector.trim()} {\n${propLines.join('\n')}\n}`;
+          })
+          .join('\n\n');
+      }
+
+      function generateJs() {
+        const chunks = state.js.map((c) => {
+          const v = (c.varName || 'el').replace(/[^a-zA-Z0-9_$]/g, '') || 'el';
+          if (c.type === 'event-text') {
+            return [
+              `  const ${v} = document.querySelector('${escapeJsString(c.selector)}');`,
+              `  if (${v}) {`,
+              `    ${v}.addEventListener('${escapeJsString(c.event || 'click')}', () => {`,
+              `      const target = document.querySelector('${escapeJsString(c.targetSelector)}');`,
+              `      if (target) target.textContent = '${escapeJsString(c.newText)}';`,
+              `    });`,
+              `  }`
+            ].join('\n');
+          }
+          if (c.type === 'toggle-class') {
+            return [
+              `  const ${v} = document.querySelector('${escapeJsString(c.selector)}');`,
+              `  if (${v}) {`,
+              `    ${v}.addEventListener('${escapeJsString(c.event || 'click')}', () => {`,
+              `      const target = document.querySelector('${escapeJsString(c.targetSelector)}');`,
+              `      if (target) target.classList.toggle('${escapeJsString(c.className)}');`,
+              `    });`,
+              `  }`
+            ].join('\n');
+          }
+          if (c.type === 'alert') {
+            return [
+              `  const ${v} = document.querySelector('${escapeJsString(c.selector)}');`,
+              `  if (${v}) {`,
+              `    ${v}.addEventListener('${escapeJsString(c.event || 'click')}', () => {`,
+              `      alert('${escapeJsString(c.message)}');`,
+              `    });`,
+              `  }`
+            ].join('\n');
+          }
+          if (c.type === 'console-log') {
+            return `  console.log('${escapeJsString(c.message)}');`;
+          }
+          return '';
+        }).filter(Boolean);
+
+        if (chunks.length === 0) {
+          return `document.addEventListener('DOMContentLoaded', () => {\n  // Add your JavaScript here\n});`;
+        }
+        return `document.addEventListener('DOMContentLoaded', () => {\n${chunks.join('\n\n')}\n});`;
+      }
+
+      function generateCombinedHtml() {
+        const title = escapeHtml(state.html.title || 'My Page');
+        const bodyLines = generateHtmlBodyLines();
+        const css = generateCss();
+        const js = generateJs();
+
+        const indentedCss = css
+          ? css.split('\n').map((l) => `    ${l}`).join('\n')
+          : '    /* No styles defined */';
+        const indentedJs = js
+          .split('\n')
+          .map((l) => `    ${l}`)
+          .join('\n');
+
+        return [
+          '<!DOCTYPE html>',
+          '<html lang="en">',
+          '<head>',
+          '  <meta charset="UTF-8">',
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+          `  <title>${title}</title>`,
+          '  <style>',
+          indentedCss,
+          '  </style>',
+          '</head>',
+          '<body>',
+          ...bodyLines,
+          '  <script>',
+          indentedJs,
+          '  <\/script>',
+          '</body>',
+          '</html>'
+        ].join('\n');
+      }
+
+      // =========================================================================
+      // 7. EVENT DELEGATION & INTERACTIVITY
+      // =========================================================================
+
+      // HTML Panel Inputs & Buttons
+      document.getElementById('html-panel-body').addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.classList.contains('code-slot')) return;
+        sizeInput(target);
+
+        if (target.dataset.htmlField) {
+          state.html[target.dataset.htmlField] = target.value;
+        } else if (target.dataset.htmlExtra) {
+          const item = state.html.extras.find((x) => x.id === target.dataset.htmlExtra);
+          if (item) item[target.dataset.field] = target.value;
+        }
+      });
+
+      document.getElementById('html-panel-body').addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-add-html]');
+        if (addBtn) {
+          const type = addBtn.dataset.addHtml;
+          const defaults = {
+            h2: { type: 'h2', cls: 'subheading', text: 'New Heading' },
+            p: { type: 'p', cls: 'text', text: 'New paragraph text.' },
+            a: { type: 'a', href: 'https://github.com', cls: 'link', text: 'Visit GitHub' },
+            img: { type: 'img', src: 'https://placehold.co/320x160/1e293b/94a3b8?text=Image', alt: 'Sample Image', cls: 'photo' },
+            div: { type: 'div', elId: 'box-1', cls: 'card', text: 'Container content' },
+            button: { type: 'button', elId: 'btn-2', cls: 'primary-btn', text: 'New Button' }
+          };
+          state.html.extras.push({ id: nextId('el'), ...defaults[type] });
+          renderHtmlPanel();
+          return;
+        }
+
+        const removeBtn = e.target.closest('[data-remove-html]');
+        if (removeBtn) {
+          state.html.extras = state.html.extras.filter((x) => x.id !== removeBtn.dataset.removeHtml);
+          renderHtmlPanel();
+        }
+      });
+
+      // CSS Panel Inputs, Presets & Buttons
+      function addCssChunk() {
+        state.css.push({
+          id: nextId('css'),
+          selector: '.new-class',
+          props: [{ id: nextId('prop'), prop: 'color', val: '#38bdf8' }]
+        });
+        renderCssPanel();
+      }
+
+      document.getElementById('btn-add-css-top').addEventListener('click', addCssChunk);
+
+      document.getElementById('css-panel-body').addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.classList.contains('code-slot')) return;
+        sizeInput(target);
+
+        const chunk = state.css.find((c) => c.id === target.dataset.cssChunk);
+        if (!chunk) return;
+
+        if (target.dataset.field === 'selector') {
+          chunk.selector = target.value;
+        } else if (target.dataset.cssProp) {
+          const propObj = chunk.props.find((p) => p.id === target.dataset.cssProp);
+          if (propObj) {
+            propObj[target.dataset.field] = target.value;
+            // Live update color swatch without re-rendering panel
+            if (target.dataset.field === 'val') {
+              const holder = document.querySelector(`[data-swatch-for="${propObj.id}"]`);
+              if (holder) {
+                holder.innerHTML = isValidCssColor(target.value)
+                  ? `<span class="color-swatch" style="background-color:${escapeAttr(target.value)}" title="${escapeAttr(target.value)}"></span>`
+                  : '';
+              }
+            }
+          }
+        }
+      });
+
+      document.getElementById('css-panel-body').addEventListener('change', (e) => {
+        const select = e.target.closest('[data-css-preset]');
+        if (!select || !select.value) return;
+        const preset = CSS_PRESETS[select.value];
+        const chunk = state.css.find((c) => c.id === select.dataset.cssPreset);
+        if (preset && chunk) {
+          chunk.selector = preset.selector;
+          chunk.props = preset.props.map((p) => ({ id: nextId('prop'), prop: p.prop, val: p.val }));
+          renderCssPanel();
+        }
+      });
+
+      document.getElementById('css-panel-body').addEventListener('click', (e) => {
+        if (e.target.closest('#btn-add-css-bottom')) {
+          addCssChunk();
+          return;
+        }
+        const addPropBtn = e.target.closest('[data-add-css-prop]');
+        if (addPropBtn) {
+          const chunk = state.css.find((c) => c.id === addPropBtn.dataset.addCssProp);
+          if (chunk) {
+            chunk.props.push({ id: nextId('prop'), prop: '', val: '' });
+            renderCssPanel();
+          }
+          return;
+        }
+        const removePropBtn = e.target.closest('[data-remove-css-prop]');
+        if (removePropBtn) {
+          const [chunkId, propId] = removePropBtn.dataset.removeCssProp.split(':');
+          const chunk = state.css.find((c) => c.id === chunkId);
+          if (chunk) {
+            chunk.props = chunk.props.filter((p) => p.id !== propId);
+            renderCssPanel();
+          }
+          return;
+        }
+        const removeChunkBtn = e.target.closest('[data-remove-css-chunk]');
+        if (removeChunkBtn) {
+          state.css = state.css.filter((c) => c.id !== removeChunkBtn.dataset.removeCssChunk);
+          renderCssPanel();
+        }
+      });
+
+      // JS Panel Dropdown, Inputs & Buttons
+      const jsMenuBtn = document.getElementById('btn-add-js-menu');
+      const jsDropdown = document.getElementById('js-add-dropdown');
+
+      jsMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        jsDropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', () => {
+        jsDropdown.classList.add('hidden');
+      });
+
+      jsDropdown.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-js-type]');
+        if (!btn) return;
+        const type = btn.dataset.jsType;
+        const templates = {
+          'event-text': {
+            type: 'event-text',
+            varName: 'btn',
+            selector: '#action-btn',
+            event: 'click',
+            targetSelector: '#output-box',
+            newText: 'Button was clicked!'
+          },
+          'toggle-class': {
+            type: 'toggle-class',
+            varName: 'toggleBtn',
+            selector: '#action-btn',
+            event: 'click',
+            targetSelector: '#output-box',
+            className: 'active'
+          },
+          'alert': {
+            type: 'alert',
+            varName: 'alertBtn',
+            selector: '#action-btn',
+            event: 'click',
+            message: 'Hello from CodeSlot Studio!'
+          },
+          'console-log': {
+            type: 'console-log',
+            message: 'Script loaded successfully!'
+          }
+        };
+        state.js.push({ id: nextId('js'), ...templates[type] });
+        jsDropdown.classList.add('hidden');
+        renderJsPanel();
+      });
+
+      document.getElementById('js-panel-body').addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.classList.contains('code-slot')) return;
+        sizeInput(target);
+
+        const chunk = state.js.find((c) => c.id === target.dataset.jsChunk);
+        if (chunk) {
+          chunk[target.dataset.field] = target.value;
+          // If varName changed, update static references smoothly on blur
+        }
+      });
+
+      document.getElementById('js-panel-body').addEventListener('blur', (e) => {
+        if (e.target.dataset && e.target.dataset.field === 'varName') {
+          renderJsPanel();
+        }
+      }, true);
+
+      document.getElementById('js-panel-body').addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('[data-remove-js-chunk]');
+        if (removeBtn) {
+          state.js = state.js.filter((c) => c.id !== removeBtn.dataset.removeJsChunk);
+          renderJsPanel();
+        }
+      });
+
+      // Header Actions: Load Example & Clear
+      document.getElementById('btn-load-example').addEventListener('click', () => {
+        state = getExampleState();
+        renderAll();
+        showToast('Example project loaded');
+      });
+
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        state = getEmptyState();
+        renderAll();
+        showToast('Workspace cleared');
+      });
+
+      // =========================================================================
+      // 8. GENERATE CODE MODAL & TABS
+      // =========================================================================
+      const modal = document.getElementById('code-modal');
+      const outputCombined = document.getElementById('output-combined');
+      const outputHtml = document.getElementById('output-html');
+      const outputCss = document.getElementById('output-css');
+      const outputJs = document.getElementById('output-js');
+      const previewIframe = document.getElementById('preview-iframe');
+
+      let activeTab = 'combined';
+
+      function populateModal() {
+        const combined = generateCombinedHtml();
+        outputCombined.textContent = combined;
+        outputHtml.textContent = generateSeparateHtml();
+        outputCss.textContent = generateCss() || '/* No CSS rules defined */';
+        outputJs.textContent = generateJs();
+        previewIframe.srcdoc = combined;
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.modal-tab').forEach((btn) => {
+          const isCurrent = btn.dataset.tab === tabName;
+          btn.classList.toggle('border-indigo-500', isCurrent);
+          btn.classList.toggle('text-white', isCurrent);
+          btn.classList.toggle('border-transparent', !isCurrent);
+          btn.classList.toggle('text-slate-400', !isCurrent);
+        });
+
+        document.getElementById('tab-combined').classList.toggle('hidden', tabName !== 'combined');
+        document.getElementById('tab-separate').classList.toggle('hidden', tabName !== 'separate');
+        document.getElementById('tab-preview').classList.toggle('hidden', tabName !== 'preview');
+      }
+
+      function openModal() {
+        populateModal();
+        switchTab('combined');
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+
+      document.getElementById('btn-generate').addEventListener('click', openModal);
+      document.getElementById('btn-modal-close').addEventListener('click', closeModal);
+
+      // Close on backdrop click
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      // Close on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+
+      // Tab buttons
+      document.querySelectorAll('.modal-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Reload Preview
+      document.getElementById('btn-refresh-preview').addEventListener('click', () => {
+        previewIframe.srcdoc = generateCombinedHtml();
+      });
+
+      // Copy main combined code
+      document.getElementById('btn-modal-copy').addEventListener('click', () => {
+        const code = generateCombinedHtml();
+        const label = document.getElementById('copy-btn-label');
+        copyTextToClipboard(code, () => {
+          label.textContent = 'Copied!';
+          showToast('Combined index.html copied to clipboard');
+          setTimeout(() => {
+            label.textContent = 'Copy Code';
+          }, 1800);
+        });
+      });
+
+      // Copy individual file blocks
+      document.querySelectorAll('.copy-single-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(btn.dataset.copyTarget);
+          if (!el) return;
+          copyTextToClipboard(el.textContent, () => {
+            const orig = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(() => {
+              btn.textContent = orig;
+            }, 1500);
+          });
+        });
+      });
+
+      // Download index.html
+      document.getElementById('btn-modal-download').addEventListener('click', () => {
+        const blob = new Blob([generateCombinedHtml()], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded index.html');
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
